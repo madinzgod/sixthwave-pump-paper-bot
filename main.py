@@ -28,13 +28,13 @@ import makefun_bot  # noqa: E402
 SOL = makefun_bot.LAMPORTS_PER_SOL
 
 # --- entry gate: demand must already be broad, deep, and live ---
-MIN_BUYERS = 50
-MIN_BUY_SHARE = 0.85
-MIN_REAL_SOL = 40.0
+MIN_BUYERS = 70
+MIN_BUY_SHARE = 0.88
+MIN_REAL_SOL = 55.0
 MIN_RISE = 2.5          # price vs launch price
 MAX_RISE = 8.0
 MIN_PEAK_FRAC = 0.97    # price still at its peak
-MIN_TRADES = 100
+MIN_TRADES = 140
 MAX_AGE_SLOTS = 4000
 RECENT_SLOTS = 15       # last trade must be this fresh
 FIRST_TICKET = int(0.15 * SOL)
@@ -47,12 +47,12 @@ ADD_COOLDOWN = 15
 ADD_MIN_GAIN = 0.05
 
 # --- exits: fast in, faster out ---
-STOP_LOSS = 0.95        # value/cost floor
-TRAIL_ARM = 1.04        # trailing starts after +4%
-TRAIL_KEEP = 0.98       # sell at 98% of peak value once armed
-PEAK_DROP = 0.95        # or price 5% under its peak
-STALL_SLOTS = 200
-TIME_STOP = 300
+STOP_LOSS = 0.90        # value/cost floor
+TRAIL_ARM = 1.15        # trailing starts after +15%
+TRAIL_KEEP = 0.94       # sell at 94% of peak value once armed
+PEAK_DROP = 0.90        # or price 10% under its peak
+STALL_SLOTS = 400
+TIME_STOP = 900
 GRAD_REAL_SOL = 999.0   # graduation harvest disabled in this shape
 GRAD_MIN_RATIO = 1.20
 
