@@ -1,18 +1,21 @@
-"""SixthWave: broad-demand ladder bot for the pump.fun 6h paper replay.
+"""SixthWave: broad-demand scalp bot for the pump.fun 6h paper replay.
 
-Paper money only. The idea is simple and deliberately not fitted to any
-particular window's schedule: a coin earns a first ticket only after
-demand is already broad and real (many distinct buyers, buy-heavy flow,
-meaningful SOL sitting in the curve, price well above its launch level
-but still close to its own peak, and trades still arriving). Winners
-then earn ladder adds while that demand persists, so size follows
-evidence instead of hope. Exits are mechanical: stop-loss, a trailing
-give-back once a position has run, a stall exit when trading dies, and
-a time stop. Small filler round trips on merely-decent coins keep the
-20-coin guardrail satisfied with buffer, at a size too small to matter
-to PnL either way.
+Paper money only. Local dev replays taught this the hard way: buying
+early and pyramiding into pumps, or buying merely-good demand with
+roomy exits, both bled several SOL on the dev window. What survived
+was the opposite shape — wait until demand is unmistakably broad and
+real (many distinct buyers, buy-heavy flow, deep SOL in the curve,
+price far above launch and still at its peak, trades still arriving),
+take one small ticket with tight slippage, and leave fast: a quick
+trailing take-profit, a tight stop, a peak-drop exit, a stall exit,
+a short time stop. No adds. Small filler round trips on decent coins
+keep the 20-coin guardrail satisfied with buffer.
 
-Deterministic: no clock, no randomness, sorted iteration everywhere.
+Honest weakness: on dev this is roughly break-even, not a money
+printer; its edge, if any, is losing less than a field that mostly
+bleeds, while keeping a real ticket on the rare coin that keeps
+running for a few hundred slots. Deterministic: no clock, no
+randomness, sorted iteration everywhere.
 """
 
 import os
@@ -24,44 +27,44 @@ import makefun_bot  # noqa: E402
 
 SOL = makefun_bot.LAMPORTS_PER_SOL
 
-# --- entry gate (first ticket) ---
-MIN_BUYERS = 14
-MIN_BUY_SHARE = 0.78
-MIN_REAL_SOL = 12.0
-MIN_RISE = 1.5          # price vs launch price
-MAX_RISE = 4.0
-MIN_PEAK_FRAC = 0.85    # price still near its peak
-MIN_TRADES = 30
-MAX_AGE_SLOTS = 9000
-RECENT_SLOTS = 30       # last trade must be this fresh
-FIRST_TICKET = int(0.35 * SOL)
+# --- entry gate: demand must already be broad, deep, and live ---
+MIN_BUYERS = 50
+MIN_BUY_SHARE = 0.85
+MIN_REAL_SOL = 40.0
+MIN_RISE = 2.5          # price vs launch price
+MAX_RISE = 8.0
+MIN_PEAK_FRAC = 0.97    # price still at its peak
+MIN_TRADES = 100
+MAX_AGE_SLOTS = 4000
+RECENT_SLOTS = 15       # last trade must be this fresh
+FIRST_TICKET = int(0.15 * SOL)
 
-# --- ladder adds ---
-ADD_TICKET = int(0.30 * SOL)
-MAX_COST_PER_MINT = int(1.60 * SOL)
-MAX_ADDS = 8
-ADD_COOLDOWN = 25
-ADD_MIN_GAIN = 0.08     # price up this much since last add
+# --- adds: disabled; dev showed pyramiding into pumps bleeds ---
+ADD_TICKET = int(1.0 * SOL)
+MAX_COST_PER_MINT = int(8.0 * SOL)
+MAX_ADDS = 0
+ADD_COOLDOWN = 15
+ADD_MIN_GAIN = 0.05
 
-# --- exits ---
-STOP_LOSS = 0.82        # value/cost floor
-TRAIL_ARM = 1.35        # trailing starts after +35%
-TRAIL_KEEP = 0.78       # sell when value falls to 78% of peak value
-PEAK_DROP = 0.70        # or price 30% under its peak
-STALL_SLOTS = 350
-TIME_STOP = 7000
-GRAD_REAL_SOL = 68.0    # curve nearly complete: harvest into strength
+# --- exits: fast in, faster out ---
+STOP_LOSS = 0.95        # value/cost floor
+TRAIL_ARM = 1.04        # trailing starts after +4%
+TRAIL_KEEP = 0.98       # sell at 98% of peak value once armed
+PEAK_DROP = 0.95        # or price 5% under its peak
+STALL_SLOTS = 200
+TIME_STOP = 300
+GRAD_REAL_SOL = 999.0   # graduation harvest disabled in this shape
 GRAD_MIN_RATIO = 1.20
 
 # --- guardrail filler ---
-FILLER_TICKET = int(0.02 * SOL)
+FILLER_TICKET = int(0.012 * SOL)
 FILLER_TARGET = 26
-FILLER_MIN_REAL = 3.0
-FILLER_MIN_BUYERS = 6
-FILLER_HOLD = 150
-FILLER_MAX_CONCURRENT = 2
+FILLER_MIN_REAL = 1.5
+FILLER_MIN_BUYERS = 4
+FILLER_HOLD = 60
+FILLER_MAX_CONCURRENT = 3
 
-SLIPPAGE_BPS = 1500
+SLIPPAGE_BPS = 300      # tight: a late fill at a worse price is a loss
 
 
 class Coin:
@@ -297,9 +300,12 @@ def on_batch(state, batch):
             if amount < int(0.011 * SOL) or free < amount + tx:
                 continue
             c = coins[mint]
+            # Filler slippage stays wide: its job is the guardrail
+            # round trip, and a rejected filler is worse than a
+            # slightly worse fill on a 0.012 SOL ticket.
             orders.append({"side": "buy", "mint": mint,
                            "quote_lamports": amount,
-                           "max_slippage_bps": SLIPPAGE_BPS})
+                           "max_slippage_bps": 5000})
             c.filler = True
             c.filler_slot = slot
             filler_live += 1
